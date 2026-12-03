@@ -1,0 +1,41 @@
+name: Build do app Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "folheio-app/**"
+      - ".github/workflows/app-android.yml"
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Endereco da API Folheio usado pelo app"
+        required: false
+        default: "http://10.0.2.2:8080"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: folheio-app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Gerar APK de debug
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -PfolheioApiUrl="${{ inputs.api_url || 'http://10.0.2.2:8080' }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: folheio-app-debug
+          path: folheio-app/app/build/outputs/apk/debug/app-debug.apk
