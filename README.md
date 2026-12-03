@@ -54,6 +54,12 @@ npm run dev
 
 Acesse: http://localhost:5173
 
+As paginas de catalogo e de publicacao usam a [Folheio API](https://github.com/lfernandonassau/NBF202602008) (Spring Boot), que deve estar rodando em `http://localhost:8080`. Para usar outro endereco, copie `folheio-vue/.env.example` para `folheio-vue/.env` e ajuste `VITE_API_URL`. Sem a API, o catalogo mostra apenas os livros de exemplo.
+
+### Aplicativo Android (Kotlin + Jetpack Compose)
+
+Abra a pasta `folheio-app` no Android Studio e rode no emulador. O app busca e publica livros na mesma Folheio API. Veja [folheio-app/README.md](folheio-app/README.md).
+
 ### Widget React (recompilar apos alteracoes)
 
 ```bash
@@ -86,7 +92,9 @@ FOLHEIO-WEB/
 │   └── src/
 │       ├── paginas/              — 5 componentes de pagina
 │       ├── componentes/          — Cabecalho e BloqueioMobile reutilizaveis
+│       ├── servicos/api.js       — Cliente HTTP da Folheio API
 │       └── roteador/             — Vue Router com 5 rotas
+├── folheio-app/                  — Aplicativo Android (Kotlin + Jetpack Compose)
 ├── folheio-react-widget/         — Widget React de avaliacao literaria
 │   ├── src/                      — Codigo-fonte do componente
 │   └── dist/widget.js            — Bundle compilado (dependencia da pagina HTML)
