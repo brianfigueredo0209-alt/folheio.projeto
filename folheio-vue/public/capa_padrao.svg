@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <rect width="200" height="300" fill="#E9DFD3"/>
+  <rect x="14" y="14" width="172" height="272" fill="none" stroke="#B8604A" stroke-width="2"/>
+  <line x1="60" y1="120" x2="140" y2="120" stroke="#B8604A" stroke-width="2"/>
+  <line x1="60" y1="180" x2="140" y2="180" stroke="#B8604A" stroke-width="2"/>
+  <text x="100" y="157" text-anchor="middle" font-family="Georgia, serif" font-size="22" letter-spacing="4" fill="#5B4630">FOLHEIO</text>
+</svg>

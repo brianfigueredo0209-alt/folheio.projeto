@@ -44,6 +44,17 @@
       </button>
     </search>
 
+    <!-- Situacao da conexao com a API -->
+    <p v-if="carregando" style="color: var(--cor-texto-suave); padding: 8px 0;">
+      Carregando livros da API...
+    </p>
+    <p v-else-if="erroDaApi" style="color: var(--cor-texto-suave); padding: 8px 0;">
+      {{ erroDaApi }} Exibindo apenas o catalogo de exemplo.
+      <button type="button" class="botao botao--secundario" style="padding: 4px 12px; margin-left: 8px;" @click="carregarLivrosDaApi">
+        Tentar novamente
+      </button>
+    </p>
+
     <!-- Grade editorial com livros filtrados dinamicamente -->
     <div class="grade-editorial-livros">
       <article
@@ -57,6 +68,7 @@
           :src="livro.urlCapa"
           :alt="'Capa de ' + livro.titulo"
           class="cartao-livro-editorial__capa-img"
+          @error="usarCapaPadrao"
         />
 
         <div class="cartao-livro-editorial__detalhes">
@@ -88,10 +100,55 @@
 <script setup>
 // ---------------------------------------------------------
 // Nome do bloco: Logica da pagina de catalogo de livros
-// Gerencia o catalogo estatico e a pesquisa reativa em tempo real
+// Carrega os livros da API Folheio, junta com o catalogo de exemplo
+// e faz a pesquisa reativa em tempo real
 // ---------------------------------------------------------
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import CabecalhoPrincipal from '../componentes/CabecalhoPrincipal.vue';
+import { listarLivros } from '../servicos/api.js';
+
+const CAPA_PADRAO = '/capa_padrao.svg';
+
+// Livros vindos da API (GET /books) e estado da requisicao
+const livrosDaApi = ref([]);
+const carregando = ref(false);
+const erroDaApi = ref('');
+
+// Converte o livro da API para o formato usado pelos cartoes da pagina
+function converterLivroDaApi(livro) {
+  return {
+    identificador: livro.id,
+    titulo: livro.titulo,
+    autor: livro.autor,
+    urlCapa: CAPA_PADRAO,
+    etiqueta: livro.genero || 'Disponivel',
+    classeEtiqueta: 'etiqueta--troca',
+    localizacao: livro.usuarioId ? `Anunciado por ${livro.usuarioId}` : '',
+  };
+}
+
+async function carregarLivrosDaApi() {
+  carregando.value = true;
+  erroDaApi.value = '';
+  try {
+    const livros = await listarLivros();
+    livrosDaApi.value = livros
+      .filter((livro) => livro.disponivel !== false)
+      .reverse() // mais recentes primeiro
+      .map(converterLivroDaApi);
+  } catch (erro) {
+    erroDaApi.value = erro.message;
+  } finally {
+    carregando.value = false;
+  }
+}
+
+// Troca capas que nao carregaram pela capa padrao
+function usarCapaPadrao(evento) {
+  if (!evento.target.src.endsWith(CAPA_PADRAO)) evento.target.src = CAPA_PADRAO;
+}
+
+onMounted(carregarLivrosDaApi);
 
 // Termo digitado pelo usuario no campo de pesquisa
 const termoDePesquisa = ref('');
@@ -140,15 +197,23 @@ const catalogoDeLivros = ref([
   },
 ]);
 
+// Catalogo completo: livros da API primeiro, depois os de exemplo, numerados em sequencia
+const catalogoCompleto = computed(() =>
+  [...livrosDaApi.value, ...catalogoDeLivros.value].map((livro, indice) => ({
+    ...livro,
+    numero: String(indice + 1).padStart(2, '0'),
+  })),
+);
+
 // Propriedade computada: filtra o catalogo com base no termo de pesquisa
 const livrosFiltrados = computed(() => {
   const termoBuscaNormalizado = termoDePesquisa.value.toLowerCase().trim();
 
   if (!termoBuscaNormalizado) {
-    return catalogoDeLivros.value;
+    return catalogoCompleto.value;
   }
 
-  return catalogoDeLivros.value.filter((livro) => {
+  return catalogoCompleto.value.filter((livro) => {
     return (
       livro.titulo.toLowerCase().includes(termoBuscaNormalizado) ||
       livro.autor.toLowerCase().includes(termoBuscaNormalizado) ||

@@ -134,9 +134,15 @@
           />
         </div>
 
+        <p v-if="mensagemDeErro" role="alert" style="color: var(--cor-texto-suave); margin: 8px 0;">
+          {{ mensagemDeErro }}
+        </p>
+
         <div class="acoes-formulario">
           <RouterLink to="/livros" class="botao botao--secundario">Cancelar</RouterLink>
-          <button type="submit" class="botao botao--primario">Publicar anuncio</button>
+          <button type="submit" class="botao botao--primario" :disabled="enviando">
+            {{ enviando ? 'Publicando...' : 'Publicar anuncio' }}
+          </button>
         </div>
       </section>
 
@@ -147,12 +153,36 @@
 <script setup>
 // ---------------------------------------------------------
 // Nome do bloco: Logica da pagina de publicacao de livro
-// Gerencia o formulario, o preview da capa e o mock de publicacao
-// via localStorage para simulacao do sistema sem backend
+// Gerencia o formulario, o preview da capa e a publicacao
+// do anuncio na API Folheio (POST /books)
 // ---------------------------------------------------------
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import CabecalhoPrincipal from '../componentes/CabecalhoPrincipal.vue';
+import { publicarLivro } from '../servicos/api.js';
+
+// Estado do envio para a API
+const enviando = ref(false);
+const mensagemDeErro = ref('');
+
+// Nomes dos generos enviados para a API
+const nomeDoGenero = {
+  romance: 'Romance',
+  poesia: 'Poesia & Cronica',
+  filosofia: 'Filosofia & Ensaios',
+  fantasia: 'Ficcao Especulativa & Fantasia',
+  suspense: 'Suspense & Policial',
+  biografia: 'Biografia & Memorias',
+  tecnico: 'Academico & Tecnico',
+};
+
+// Textos exibidos para cada opcao de estado de conservacao
+const descricaoDoEstado = {
+  novo: 'Impecavel',
+  seminovo: 'Excelente',
+  bom: 'Bom estado',
+  marcas: 'Com marcas do tempo ou grifos',
+};
 
 const roteador = useRouter();
 
@@ -196,26 +226,31 @@ function processarSelecaoDeCapa(eventoDeSelecao) {
   }
 }
 
-// Salva o anuncio no localStorage e redireciona para o perfil
-function publicarAnuncio() {
-  const registroDoLivro = {
-    identificador: Date.now().toString(),
-    titulo: dadosDoFormulario.value.tituloDaObra,
-    autor: dadosDoFormulario.value.autorDaObra,
-    genero: dadosDoFormulario.value.generoLiterario,
-    estado: dadosDoFormulario.value.estadoDeConservacao,
-    notas: dadosDoFormulario.value.notasDoLeitor,
-    desejo: dadosDoFormulario.value.desejoDeTroca,
-    urlCapa: urlPreviewDaCapa.value || '',
-    dataDePublicacao: new Date().toISOString(),
+// Envia o anuncio para a API e volta para o catalogo
+async function publicarAnuncio() {
+  const formulario = dadosDoFormulario.value;
+
+  // A API guarda titulo, autor, genero e descricao; estado e desejo vao na descricao
+  const livro = {
+    titulo: formulario.tituloDaObra.trim(),
+    autor: formulario.autorDaObra.trim(),
+    genero: nomeDoGenero[formulario.generoLiterario] || formulario.generoLiterario,
+    descricao: [
+      formulario.notasDoLeitor.trim(),
+      `Estado: ${descricaoDoEstado[formulario.estadoDeConservacao] || formulario.estadoDeConservacao}`,
+      `Deseja em troca: ${formulario.desejoDeTroca.trim()}`,
+    ].join('\n'),
   };
 
-  // Recupera publicacoes existentes e adiciona o novo registro
-  const livrosPublicados = JSON.parse(localStorage.getItem('folheio_livros') || '[]');
-  livrosPublicados.push(registroDoLivro);
-  localStorage.setItem('folheio_livros', JSON.stringify(livrosPublicados));
-
-  // Navega para o perfil apos a publicacao
-  roteador.push('/perfil');
+  enviando.value = true;
+  mensagemDeErro.value = '';
+  try {
+    await publicarLivro(livro);
+    roteador.push('/livros');
+  } catch (erro) {
+    mensagemDeErro.value = erro.message;
+  } finally {
+    enviando.value = false;
+  }
 }
 </script>
